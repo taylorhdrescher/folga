@@ -165,22 +165,35 @@ class DemoService(
 		val turnos = escalas.detalhe(logadoDono, escala.escala.id).turnos
 		val funcoesDe = pessoas.associate { ids.getValue(it.nome) to it.funcoes }
 		val usados = mutableSetOf<Long>()
+		val turnoDe = turnos.associateBy { it.funcionarioId to it.data }
+		fun semana(d: java.time.LocalDate) = java.time.temporal.ChronoUnit.DAYS.between(segunda, d) / 7
+		// Com 2 folgas por semana, "cobrir" um dia só cabe para quem tem folga
+		// sobrando (meio período). Por isso também tenta a troca de verdade, em
+		// 2 dias da mesma semana: eu trabalho no 1º e você no 2º, e cada um fica
+		// com as mesmas folgas. Assim a demo não depende da escala exata gerada.
 		fun tentarTroca(mensagem: String): Pair<Long, Long>? {
-			for (data in (2..20L).map { hoje.plusDays(it) }) {
-				val trabalham = turnos.filter { it.data == data }
-				for (t in trabalham) {
-					if (t.funcionarioId in usados) continue
+			val dias = (2..20L).map { hoje.plusDays(it) }
+			for (data in dias) {
+				for (t in turnos.filter { it.data == data }) {
+					val eu = t.funcionarioId
+					if (eu in usados) continue
 					val livres = ids.values.filter { id ->
-						id != t.funcionarioId && id !in usados && trabalham.none { it.funcionarioId == id } &&
-							funcoesDe.getValue(id).contains(t.funcaoId)
+						id != eu && id !in usados && (id to data) !in turnoDe && funcoesDe.getValue(id).contains(t.funcaoId)
 					}
 					for (colega in livres) {
-						val proposta = PropostaEntrada(colega, listOf(data), mensagem)
-						if (runCatching { trocas.simular(empresa, t.funcionarioId, proposta).possivel }.getOrDefault(false)) {
-							val troca = trocas.propor(empresa, t.funcionarioId, proposta)
-							usados += t.funcionarioId
-							usados += colega
-							return troca.id to colega
+						val volta = dias.filter { d ->
+							d != data && semana(d) == semana(data) && (eu to d) !in turnoDe &&
+								turnoDe[colega to d]?.let { funcoesDe.getValue(eu).contains(it.funcaoId) } == true
+						}
+						val opcoes = listOf(listOf(data)) + volta.map { listOf(data, it) }
+						for (datas in opcoes) {
+							val proposta = PropostaEntrada(colega, datas, mensagem)
+							if (runCatching { trocas.simular(empresa, eu, proposta).possivel }.getOrDefault(false)) {
+								val troca = trocas.propor(empresa, eu, proposta)
+								usados += eu
+								usados += colega
+								return troca.id to colega
+							}
 						}
 					}
 				}

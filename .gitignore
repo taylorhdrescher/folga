@@ -1,0 +1,26 @@
+# Segredos e configuração local
+.env
+.env.*
+!.env.example
+
+# Dados locais (banco H2 de desenvolvimento)
+data/
+api/data/
+*.mv.db
+*.trace.db
+
+# Build
+api/target/
+web/node_modules/
+web/.next/
+web/out/
+web/next-env.d.ts
+*.tsbuildinfo
+
+# Editores e sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+.claude/

@@ -1,0 +1,59 @@
+# Configuração da API da Folga.
+# ${NOME:padrao} vem de variável de ambiente (ou do arquivo .env, que NUNCA
+# vai para o GitHub). Sem a variável, vale o padrão depois dos ":".
+
+spring:
+  application:
+    name: folga-api
+  config:
+    import: optional:file:.env[.properties]
+  datasource:
+    # Desenvolvimento: H2 (banco dentro do próprio Java, salvo em arquivo)
+    # imitando o PostgreSQL. Produção e CI: PostgreSQL de verdade.
+    url: ${DATABASE_URL:jdbc:h2:file:./data/folga;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;LOCK_TIMEOUT=10000}
+    username: ${DATABASE_USERNAME:sa}
+    password: ${DATABASE_PASSWORD:}
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+  threads:
+    virtual:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8091}
+  forward-headers-strategy: native
+  servlet:
+    session:
+      timeout: 10h
+      cookie:
+        name: FOLGA_SESSAO
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    csrf:
+      enabled: true
+
+folga:
+  fuso: America/Sao_Paulo
+  # Empresas de demonstração somem depois de X horas.
+  demo-horas: 48
+  limites:
+    login-por-minuto: 6
+    cadastro-por-minuto: 3
+    demo-por-minuto: 4
+    portal-por-minuto: 40
+    geracao-por-minuto: 12

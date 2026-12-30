@@ -1,0 +1,19 @@
+# Configuração usada só nos testes automáticos.
+# No CI, as variáveis SPRING_DATASOURCE_* apontam para um PostgreSQL de
+# verdade e têm prioridade sobre este arquivo.
+spring:
+  datasource:
+    url: jdbc:h2:mem:folga-test;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1;LOCK_TIMEOUT=10000
+    username: sa
+    password: ""
+
+folga:
+  gerador:
+    iteracoes: 8000
+    tempo-maximo-ms: 3000
+  limites:
+    login-por-minuto: 6
+    cadastro-por-minuto: 100
+    demo-por-minuto: 100
+    portal-por-minuto: 500
+    geracao-por-minuto: 200
